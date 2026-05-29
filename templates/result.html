@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kết quả nhận diện tiền</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pink-light:  #fde8f0;
+            --pink-soft:   #f9c6d8;
+            --pink-main:   #e8608a;
+            --pink-deep:   #c2185b;
+            --pink-deeper: #880e4f;
+            --pink-accent: #f06292;
+            --pink-muted:  #f48fb1;
+            --gold:        #f5c518;
+            --gold-deep:   #e6a817;
+            --white:       #ffffff;
+            --text-dark:   #2d0a1e;
+            --text-mid:    #6b3352;
+            --text-light:  #b06080;
+            --shadow:      rgba(194, 24, 91, 0.22);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: linear-gradient(145deg, #fde8f0 0%, #fce4ec 50%, #f8bbd0 100%);
+            min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            overflow-x: hidden; position: relative; padding: 24px 0;
+        }
+
+        body::before {
+            content: '';
+            position: fixed; top: -120px; right: -80px;
+            width: 460px; height: 460px;
+            background: radial-gradient(circle, rgba(240,98,146,0.35) 0%, rgba(248,187,208,0.5) 50%, transparent 75%);
+            border-radius: 50%; z-index: 0;
+            animation: floatBlob 8s ease-in-out infinite;
+        }
+        body::after {
+            content: '';
+            position: fixed; bottom: -100px; left: -60px;
+            width: 400px; height: 400px;
+            background: radial-gradient(circle, rgba(194,24,91,0.2) 0%, rgba(248,187,208,0.4) 60%, transparent 75%);
+            border-radius: 50%; z-index: 0;
+            animation: floatBlob 10s ease-in-out infinite reverse;
+        }
+        @keyframes floatBlob {
+            0%, 100% { transform: translate(0,0) scale(1); }
+            50% { transform: translate(20px,-20px) scale(1.05); }
+        }
+
+        /* ── Coin rain canvas ── */
+        #coinCanvas {
+            position: fixed; inset: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .dot {
+            position: fixed; border-radius: 50%;
+            background: var(--pink-muted); opacity: 0.45; z-index: 0;
+            animation: floatDot linear infinite;
+        }
+        @keyframes floatDot {
+            0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+            10%  { opacity: 0.45; }
+            90%  { opacity: 0.35; }
+            100% { transform: translateY(-100px) scale(1); opacity: 0; }
+        }
+
+        .card {
+            position: relative; z-index: 1;
+            background: rgba(255,255,255,0.78);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border: 1.5px solid rgba(240,98,146,0.35); border-radius: 32px;
+            width: 460px; max-width: 95vw;
+            padding: 44px 40px 40px;
+            box-shadow: 0 8px 48px var(--shadow), 0 2px 8px rgba(194,24,91,0.1), inset 0 1px 0 rgba(255,255,255,0.9);
+            animation: slideUp 0.7s cubic-bezier(0.22,1,0.36,1) both;
+            text-align: center;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(36px) scale(0.97); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* ── Photo ── */
+        .photo-section { margin-bottom: 26px; animation: slideUp 0.7s 0.08s cubic-bezier(0.22,1,0.36,1) both; }
+        .photo-frame {
+            position: relative; border-radius: 20px; overflow: hidden;
+            border: 2.5px solid var(--pink-muted);
+            background: var(--pink-soft); aspect-ratio: 4/3;
+            box-shadow: 0 4px 24px rgba(194,24,91,0.22);
+        }
+        .photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .photo-scan { position: absolute; inset: 0; pointer-events: none; }
+        .photo-corner { position: absolute; width: 24px; height: 24px; border-color: rgba(194,24,91,0.75); border-style: solid; }
+        .photo-corner.tl { top: 10px; left: 10px; border-width: 2.5px 0 0 2.5px; border-radius: 3px 0 0 0; }
+        .photo-corner.tr { top: 10px; right: 10px; border-width: 2.5px 2.5px 0 0; border-radius: 0 3px 0 0; }
+        .photo-corner.bl { bottom: 10px; left: 10px; border-width: 0 0 2.5px 2.5px; border-radius: 0 0 0 3px; }
+        .photo-corner.br { bottom: 10px; right: 10px; border-width: 0 2.5px 2.5px 0; border-radius: 0 0 3px 0; }
+        .result-chip {
+            position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+            white-space: nowrap;
+            background: rgba(194,24,91,0.9); color: white;
+            font-size: 13px; font-weight: 700;
+            padding: 6px 16px; border-radius: 20px; letter-spacing: 0.4px;
+            backdrop-filter: blur(4px);
+        }
+
+        /* ── Check ring ── */
+        .check-wrap {
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 20px; animation: slideUp 0.7s 0.1s cubic-bezier(0.22,1,0.36,1) both;
+        }
+        .check-ring {
+            width: 76px; height: 76px; border-radius: 50%;
+            background: linear-gradient(135deg, #fde8f0, #f9c6d8);
+            display: flex; align-items: center; justify-content: center;
+            position: relative;
+            box-shadow: 0 0 0 8px rgba(194,24,91,0.1), 0 4px 24px rgba(194,24,91,0.25);
+        }
+        .check-ring::before {
+            content: ''; position: absolute; inset: -6px; border-radius: 50%;
+            border: 2px dashed var(--pink-muted);
+            animation: spin 14s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .check-ring svg { width: 36px; height: 36px; animation: checkPop 0.5s 0.4s cubic-bezier(0.22,1,0.36,1) both; }
+        @keyframes checkPop {
+            from { transform: scale(0) rotate(-20deg); opacity: 0; }
+            to   { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .result-label {
+            font-size: 12px; font-weight: 600; letter-spacing: 2px;
+            text-transform: uppercase; color: var(--pink-main); margin-bottom: 8px;
+            animation: slideUp 0.7s 0.15s cubic-bezier(0.22,1,0.36,1) both;
+        }
+        .result-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 28px; font-weight: 700; color: var(--text-dark);
+            line-height: 1.2; margin-bottom: 6px;
+            background: linear-gradient(135deg, var(--text-dark), var(--pink-deep));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+            animation: slideUp 0.7s 0.2s cubic-bezier(0.22,1,0.36,1) both;
+        }
+        .result-sub {
+            font-size: 13px; color: var(--text-light); margin-bottom: 28px;
+            animation: slideUp 0.7s 0.25s cubic-bezier(0.22,1,0.36,1) both;
+        }
+
+        .badge-wrap {
+            display: flex; justify-content: center; margin-bottom: 24px;
+            animation: slideUp 0.7s 0.28s cubic-bezier(0.22,1,0.36,1) both;
+        }
+        .badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: linear-gradient(135deg, rgba(249,198,216,0.6), rgba(253,232,240,0.8));
+            border: 1.5px solid var(--pink-muted); border-radius: 50px;
+            padding: 8px 18px; font-size: 13px; color: var(--text-mid); font-weight: 500;
+        }
+        .badge-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--pink-deep), var(--pink-accent));
+            box-shadow: 0 0 6px rgba(194,24,91,0.45);
+            animation: pulse 2s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 0.7; }
+        }
+
+        .confidence-bar-wrap {
+            margin-bottom: 28px;
+            animation: slideUp 0.7s 0.3s cubic-bezier(0.22,1,0.36,1) both;
+        }
+        .confidence-bar-label {
+            display: flex; justify-content: space-between;
+            font-size: 12px; color: var(--text-light); margin-bottom: 8px;
+        }
+        .confidence-bar-bg { height: 8px; background: var(--pink-soft); border-radius: 99px; overflow: hidden; }
+        .confidence-bar-fill {
+            height: 100%; border-radius: 99px;
+            background: linear-gradient(90deg, var(--pink-deeper), var(--pink-deep), var(--pink-accent));
+            width: 0%; transition: width 1.2s cubic-bezier(0.22,1,0.36,1);
+            box-shadow: 0 2px 8px rgba(194,24,91,0.35);
+        }
+
+        .btn-back {
+            display: block; width: 100%; padding: 16px; border: none; border-radius: 16px;
+            background: linear-gradient(135deg, var(--pink-deeper) 0%, var(--pink-deep) 50%, var(--pink-accent) 100%);
+            color: white; font-family: 'DM Sans', sans-serif;
+            font-size: 15px; font-weight: 600; letter-spacing: 0.3px;
+            cursor: pointer; box-shadow: 0 6px 28px rgba(194,24,91,0.4);
+            transition: all 0.3s cubic-bezier(0.22,1,0.36,1);
+            text-decoration: none; position: relative; overflow: hidden;
+            animation: slideUp 0.7s 0.35s cubic-bezier(0.22,1,0.36,1) both;
+        }
+        .btn-back::before {
+            content: ''; position: absolute; top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+            transition: left 0.5s ease;
+        }
+        .btn-back:hover::before { left: 100%; }
+        .btn-back:hover { transform: translateY(-3px); box-shadow: 0 14px 36px rgba(194,24,91,0.45); }
+
+        .bottom-tag {
+            text-align: center; margin-top: 20px; font-size: 11.5px; color: var(--text-light);
+            animation: slideUp 0.7s 0.4s cubic-bezier(0.22,1,0.36,1) both;
+        }
+        .bottom-tag span { color: var(--pink-main); font-weight: 500; }
+
+        .corner-deco { position: absolute; width: 60px; height: 60px; pointer-events: none; }
+        .corner-deco.tl { top: 18px; left: 18px; }
+        .corner-deco.br { bottom: 18px; right: 18px; transform: rotate(180deg); }
+    </style>
+</head>
+<body>
+    <!-- Coin rain canvas -->
+    <canvas id="coinCanvas"></canvas>
+
+    <script>
+        for (let i = 0; i < 12; i++) {
+            const dot = document.createElement('div');
+            dot.className = 'dot';
+            const size = Math.random() * 10 + 5;
+            dot.style.cssText = `width:${size}px;height:${size}px;left:${Math.random()*100}vw;animation-duration:${Math.random()*12+8}s;animation-delay:${Math.random()*8}s;`;
+            document.body.appendChild(dot);
+        }
+    </script>
+
+    <div class="card">
+        <svg class="corner-deco tl" viewBox="0 0 60 60" fill="none">
+            <circle cx="8" cy="8" r="4" fill="#f9c6d8" opacity="0.7"/>
+            <circle cx="20" cy="8" r="2.5" fill="#e8608a" opacity="0.4"/>
+            <circle cx="8" cy="20" r="2.5" fill="#e8608a" opacity="0.4"/>
+            <path d="M2 2 L18 2 L18 4 L4 4 L4 18 L2 18 Z" fill="#fde8f0" opacity="0.9"/>
+        </svg>
+        <svg class="corner-deco br" viewBox="0 0 60 60" fill="none">
+            <circle cx="8" cy="8" r="4" fill="#f9c6d8" opacity="0.7"/>
+            <circle cx="20" cy="8" r="2.5" fill="#e8608a" opacity="0.4"/>
+            <circle cx="8" cy="20" r="2.5" fill="#e8608a" opacity="0.4"/>
+            <path d="M2 2 L18 2 L18 4 L4 4 L4 18 L2 18 Z" fill="#fde8f0" opacity="0.9"/>
+        </svg>
+
+        <!-- Photo display -->
+        <div class="photo-section">
+            <div class="photo-frame">
+                <img src="data:image/jpeg;base64,{{ image_b64 }}" alt="Ảnh nhận diện">
+                <div class="photo-scan">
+                    <div class="photo-corner tl"></div>
+                    <div class="photo-corner tr"></div>
+                    <div class="photo-corner bl"></div>
+                    <div class="photo-corner br"></div>
+                </div>
+                <div class="result-chip">💵 {{ result }}</div>
+            </div>
+        </div>
+
+        <!-- Check icon -->
+        <div class="check-wrap">
+            <div class="check-ring">
+                <svg viewBox="0 0 40 40" fill="none">
+                    <circle cx="20" cy="20" r="16" stroke="#e8608a" stroke-width="2" fill="rgba(249,198,216,0.4)"/>
+                    <path d="M12 20.5 L17.5 26 L28 14" stroke="#c2185b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="result-label">✦ Nhận diện thành công ✦</div>
+        <div class="result-name">{{ result }}</div>
+        <div class="result-sub">Đã xác định mệnh giá tờ tiền Việt Nam</div>
+
+        <div class="badge-wrap">
+            <div class="badge">
+                <div class="badge-dot"></div>
+                Độ chính xác: {{ confidence }}%
+            </div>
+        </div>
+
+        <div class="confidence-bar-wrap">
+            <div class="confidence-bar-label">
+                <span>Mức tin cậy</span>
+                <span>{{ confidence }}%</span>
+            </div>
+            <div class="confidence-bar-bg">
+                <div class="confidence-bar-fill" id="confBar"></div>
+            </div>
+        </div>
+
+        <a href="/" class="btn-back">← Nhận diện tờ khác</a>
+
+        <div class="bottom-tag">
+            Powered by <span>Banknote Recognition AI</span> ✦ Nhanh & chính xác
+        </div>
+    </div>
+
+    <script>
+        // Confidence bar
+        setTimeout(() => {
+            const bar = document.getElementById('confBar');
+            if (bar) bar.style.width = '{{ confidence }}%';
+        }, 300);
+
+        // ── Coin rain ──
+        const canvas = document.getElementById('coinCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        const COLORS = ['#f5c518','#e6a817','#ffd740','#ffca28','#c2185b','#f06292'];
+        const LABELS = ['₫','₫','₫','100','200','500','1K','2K','5K','10K','20K','50K','100K','200K','500K'];
+
+        class Coin {
+            constructor() { this.reset(true); }
+            reset(init=false) {
+                this.x = Math.random() * canvas.width;
+                this.y = init ? Math.random() * -canvas.height : -40;
+                this.r = 12 + Math.random() * 14;
+                this.vy = 1.8 + Math.random() * 2.8;
+                this.vx = (Math.random() - 0.5) * 1.2;
+                this.rot = Math.random() * Math.PI * 2;
+                this.rotV = (Math.random() - 0.5) * 0.08;
+                this.color = COLORS[Math.floor(Math.random() * COLORS.length)];
+                this.label = LABELS[Math.floor(Math.random() * LABELS.length)];
+                this.alpha = 0.85 + Math.random() * 0.15;
+                this.scaleY = 1;
+                this.scaleDir = 1;
+            }
+            update() {
+                this.y += this.vy;
+                this.x += this.vx;
+                this.rot += this.rotV;
+                this.scaleY += 0.04 * this.scaleDir;
+                if (this.scaleY > 1 || this.scaleY < 0.08) this.scaleDir *= -1;
+                if (this.y > canvas.height + 50) this.reset();
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rot);
+                ctx.scale(1, this.scaleY);
+
+                // Coin body
+                ctx.beginPath();
+                ctx.ellipse(0, 0, this.r, this.r, 0, 0, Math.PI * 2);
+                const grad = ctx.createRadialGradient(-this.r*0.3, -this.r*0.3, this.r*0.1, 0, 0, this.r);
+                grad.addColorStop(0, '#fff9c4');
+                grad.addColorStop(0.4, this.color);
+                grad.addColorStop(1, '#4a2000');
+                ctx.fillStyle = grad;
+                ctx.fill();
+
+                // Rim
+                ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                // Shine
+                ctx.beginPath();
+                ctx.ellipse(-this.r*0.28, -this.r*0.28, this.r*0.32, this.r*0.18, -0.6, 0, Math.PI*2);
+                ctx.fillStyle = 'rgba(255,255,255,0.42)';
+                ctx.fill();
+
+                // Label
+                ctx.fillStyle = 'rgba(80,20,0,0.85)';
+                ctx.font = `bold ${Math.max(8, this.r * 0.62)}px DM Sans, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(this.label, 0, 0);
+
+                ctx.restore();
+            }
+        }
+
+        const coins = Array.from({ length: 38 }, () => new Coin());
+        let animId;
+        let elapsed = 0;
+        const DURATION = 5000; // ms rain duration
+
+        function animate(ts) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            coins.forEach(c => { c.update(); c.draw(); });
+            if (!startTs) startTs = ts;
+            elapsed = ts - startTs;
+            if (elapsed < DURATION) {
+                animId = requestAnimationFrame(animate);
+            } else {
+                // Fade out remaining
+                fadeOut();
+            }
+        }
+
+        function fadeOut() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            let alpha = 1;
+            function step() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.globalAlpha = alpha;
+                coins.forEach(c => { c.update(); c.draw(); });
+                ctx.globalAlpha = 1;
+                alpha -= 0.025;
+                if (alpha > 0) requestAnimationFrame(step);
+                else ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+            requestAnimationFrame(step);
+        }
+
+        let startTs = null;
+        // Start rain after card slides in
+        setTimeout(() => requestAnimationFrame(animate), 700);
+    </script>
+</body>
+</html>

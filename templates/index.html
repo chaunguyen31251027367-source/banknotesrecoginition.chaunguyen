@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nhận diện tiền Việt Nam</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pink-light:  #fde8f0;
+            --pink-soft:   #f9c6d8;
+            --pink-main:   #e8608a;
+            --pink-deep:   #c2185b;
+            --pink-deeper: #880e4f;
+            --pink-accent: #f06292;
+            --pink-muted:  #f48fb1;
+            --gold:        #f5c518;
+            --gold-deep:   #e6a817;
+            --white:       #ffffff;
+            --text-dark:   #2d0a1e;
+            --text-mid:    #6b3352;
+            --text-light:  #b06080;
+            --shadow:      rgba(194, 24, 91, 0.22);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: linear-gradient(145deg, #fde8f0 0%, #fce4ec 50%, #f8bbd0 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+            padding: 24px 0;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -120px; right: -80px;
+            width: 460px; height: 460px;
+            background: radial-gradient(circle, rgba(240,98,146,0.35) 0%, rgba(248,187,208,0.5) 50%, transparent 75%);
+            border-radius: 50%;
+            z-index: 0;
+            animation: floatBlob 8s ease-in-out infinite;
+        }
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -100px; left: -60px;
+            width: 400px; height: 400px;
+            background: radial-gradient(circle, rgba(194,24,91,0.2) 0%, rgba(248,187,208,0.4) 60%, transparent 75%);
+            border-radius: 50%;
+            z-index: 0;
+            animation: floatBlob 10s ease-in-out infinite reverse;
+        }
+        @keyframes floatBlob {
+            0%, 100% { transform: translate(0,0) scale(1); }
+            50% { transform: translate(20px,-20px) scale(1.05); }
+        }
+
+        .dot {
+            position: fixed;
+            border-radius: 50%;
+            background: var(--pink-muted);
+            opacity: 0.45;
+            z-index: 0;
+            animation: floatDot linear infinite;
+        }
+        @keyframes floatDot {
+            0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+            10%  { opacity: 0.45; }
+            90%  { opacity: 0.35; }
+            100% { transform: translateY(-100px) scale(1); opacity: 0; }
+        }
+
+        .card {
+            position: relative;
+            z-index: 1;
+            background: rgba(255,255,255,0.78);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1.5px solid rgba(240,98,146,0.35);
+            border-radius: 32px;
+            width: 460px;
+            max-width: 95vw;
+            padding: 44px 40px 40px;
+            box-shadow: 0 8px 48px var(--shadow), 0 2px 8px rgba(194,24,91,0.1), inset 0 1px 0 rgba(255,255,255,0.9);
+            animation: slideUp 0.7s cubic-bezier(0.22,1,0.36,1) both;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(36px) scale(0.97); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* ── Coin icon ── */
+        .coin-icon-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 22px;
+            animation: slideUp 0.7s 0.1s cubic-bezier(0.22,1,0.36,1) both;
+        }
+        .coin-icon-ring {
+            width: 90px; height: 90px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #fde8f0, #f9c6d8);
+            display: flex; align-items: center; justify-content: center;
+            position: relative;
+            box-shadow: 0 0 0 8px rgba(194,24,91,0.1), 0 4px 24px rgba(194,24,91,0.25);
+        }
+        .coin-icon-ring::before {
+            content: '';
+            position: absolute; inset: -6px;
+            border-radius: 50%;
+            border: 2px dashed var(--pink-muted);
+            animation: spin 14s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .coin-icon-ring svg { width: 46px; height: 46px; }
+        .scan-dot {
+            position: absolute;
+            width: 9px; height: 9px;
+            border-radius: 50%;
+            background: var(--pink-deep);
+            top: -4px; left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 0 8px var(--pink-accent);
+        }
+
+        .headline {
+            text-align: center;
+            margin-bottom: 6px;
+            animation: slideUp 0.7s 0.15s cubic-bezier(0.22,1,0.36,1) both;
+        }
+        .headline h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 26px;
+            font-weight: 700;
+            color: var(--text-dark);
+            line-height: 1.25;
+        }
+        .headline h1 span {
+            background: linear-gradient(135deg, var(--pink-deep), var(--pink-accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .subtitle {
+            text-align: center;
+            font-size: 13.5px;
+            color: var(--text-light);
+            margin-bottom: 28px;
+            animation: slideUp 0.7s 0.2s cubic-bezier(0.22,1,0.36,1) both;
+        }
+
+        /* ── Tab bar ── */
+        .tab-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            background: rgba(249,198,216,0.35);
+            border-radius: 14px;
+            padding: 5px;
+            animation: slideUp 0.7s 0.22s cubic-bezier(0.22,1,0.36,1) both;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 9px 0;
+            border: none;
+            border-radius: 10px;
+            background: transparent;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .tab-btn.active {
+            background: white;
+            color: var(--pink-deep);
+            box-shadow: 0 2px 10px rgba(194,24,91,0.18);
+            font-weight: 600;
+        }
+
+        /* ── Upload zone ── */
+        .upload-area { margin-bottom: 20px; animation: slideUp 0.7s 0.25s cubic-bezier(0.22,1,0.36,1) both; }
+        .upload-zone {
+            border: 2px dashed var(--pink-muted);
+            border-radius: 20px;
+            padding: 28px 24px;
+            text-align: center;
+            background: linear-gradient(135deg, rgba(249,198,216,0.3), rgba(253,232,240,0.5));
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .upload-zone input[type="file"] {
+            position: absolute; inset: 0;
+            opacity: 0; width: 100%; height: 100%;
+            cursor: pointer;
+        }
+        .upload-zone:hover, .upload-zone.drag-over {
+            border-color: var(--pink-main);
+            background: linear-gradient(135deg, rgba(249,198,216,0.6), rgba(253,232,240,0.85));
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(194,24,91,0.18);
+        }
+        .upload-icon {
+            width: 48px; height: 48px;
+            border-radius: 13px;
+            background: linear-gradient(135deg, var(--pink-deep), var(--pink-accent));
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 10px;
+            box-shadow: 0 4px 14px rgba(194,24,91,0.32);
+        }
+        .upload-icon svg { width: 24px; height: 24px; stroke: white; }
+        .upload-text-main { font-size: 14px; font-weight: 500; color: var(--text-dark); margin-bottom: 4px; }
+        .upload-text-sub  { font-size: 12px; color: var(--text-light); }
+
+        /* ── Preview ── */
+        .preview-wrap { display: none; margin-bottom: 20px; animation: slideUp 0.4s cubic-bezier(0.22,1,0.36,1) both; }
+        .preview-wrap.show { display: block; }
+        .preview-img-container {
+            position: relative;
+            border-radius: 18px; overflow: hidden;
+            border: 2px solid var(--pink-muted);
+            background: var(--pink-soft);
+            aspect-ratio: 4/3;
+        }
+        .preview-img-container img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .preview-label {
+            position: absolute; top: 10px; left: 10px;
+            background: rgba(194,24,91,0.88);
+            color: white; font-size: 11px; font-weight: 600;
+            padding: 4px 10px; border-radius: 20px; letter-spacing: 0.5px;
+        }
+        .preview-change {
+            position: absolute; bottom: 10px; right: 10px;
+            background: rgba(255,255,255,0.92);
+            color: var(--pink-deep); font-size: 11.5px; font-weight: 600;
+            padding: 5px 12px; border-radius: 20px; cursor: pointer;
+            border: 1.5px solid var(--pink-muted); transition: all 0.2s ease;
+        }
+        .preview-change:hover { background: white; box-shadow: 0 2px 8px rgba(194,24,91,0.2); }
+
+        /* ── Camera ── */
+        .camera-section { display: none; margin-bottom: 20px; animation: slideUp 0.7s 0.25s cubic-bezier(0.22,1,0.36,1) both; }
+        .camera-section.show { display: block; }
+        .camera-container {
+            position: relative; border-radius: 18px; overflow: hidden;
+            border: 2px solid var(--pink-muted);
+            background: #1a0818; aspect-ratio: 4/3;
+        }
+        #cameraVideo { width: 100%; height: 100%; object-fit: cover; display: block; transform: scaleX(-1); }
+        #cameraCanvas { display: none; }
+
+        .camera-overlay { position: absolute; inset: 0; pointer-events: none; }
+        .scan-corner { position: absolute; width: 28px; height: 28px; border-color: var(--pink-accent); border-style: solid; }
+        .scan-corner.tl { top: 14px; left: 14px; border-width: 3px 0 0 3px; border-radius: 4px 0 0 0; }
+        .scan-corner.tr { top: 14px; right: 14px; border-width: 3px 3px 0 0; border-radius: 0 4px 0 0; }
+        .scan-corner.bl { bottom: 14px; left: 14px; border-width: 0 0 3px 3px; border-radius: 0 0 0 4px; }
+        .scan-corner.br { bottom: 14px; right: 14px; border-width: 0 3px 3px 0; border-radius: 0 0 4px 0; }
+        .scan-line-anim {
+            position: absolute; left: 14px; right: 14px; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--pink-accent), transparent);
+            animation: scanMove 2.5s ease-in-out infinite;
+            box-shadow: 0 0 8px var(--pink-accent);
+        }
+        @keyframes scanMove {
+            0%   { top: 14px; opacity: 0; }
+            10%  { opacity: 1; }
+            90%  { opacity: 1; }
+            100% { top: calc(100% - 14px); opacity: 0; }
+        }
+
+        .camera-btns { display: flex; gap: 8px; margin-top: 10px; }
+        .btn-cam {
+            flex: 1; padding: 11px; border: none; border-radius: 12px;
+            font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+            cursor: pointer; transition: all 0.25s ease;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .btn-snap {
+            background: linear-gradient(135deg, var(--pink-deep), var(--pink-accent));
+            color: white; box-shadow: 0 4px 16px rgba(194,24,91,0.3);
+        }
+        .btn-snap:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(194,24,91,0.38); }
+        .btn-retake { background: rgba(249,198,216,0.5); color: var(--text-mid); border: 1.5px solid var(--pink-muted); }
+        .btn-retake:hover { background: rgba(249,198,216,0.85); }
+
+        /* ── Submit button ── */
+        .btn-predict {
+            width: 100%; padding: 16px; border: none; border-radius: 16px;
+            background: linear-gradient(135deg, var(--pink-deeper) 0%, var(--pink-deep) 50%, var(--pink-accent) 100%);
+            color: white; font-family: 'DM Sans', sans-serif;
+            font-size: 15px; font-weight: 600; letter-spacing: 0.3px;
+            cursor: pointer; box-shadow: 0 6px 28px rgba(194,24,91,0.4);
+            transition: all 0.3s cubic-bezier(0.22,1,0.36,1);
+            position: relative; overflow: hidden;
+            animation: slideUp 0.7s 0.3s cubic-bezier(0.22,1,0.36,1) both;
+        }
+        .btn-predict::before {
+            content: ''; position: absolute; top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+            transition: left 0.5s ease;
+        }
+        .btn-predict:hover::before { left: 100%; }
+        .btn-predict:hover { transform: translateY(-3px); box-shadow: 0 14px 36px rgba(194,24,91,0.45); }
+        .btn-predict:active { transform: translateY(0); }
+        .btn-predict .btn-inner { display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .btn-predict:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+        .error-msg {
+            background: rgba(194,24,91,0.08); border: 1.5px solid rgba(194,24,91,0.25);
+            border-radius: 12px; padding: 10px 14px;
+            color: var(--pink-deep); font-size: 13px; margin-bottom: 16px; text-align: center;
+        }
+
+        .bottom-tag {
+            text-align: center; margin-top: 20px; font-size: 11.5px; color: var(--text-light);
+            animation: slideUp 0.7s 0.35s cubic-bezier(0.22,1,0.36,1) both;
+        }
+        .bottom-tag span { color: var(--pink-main); font-weight: 500; }
+
+        .corner-deco { position: absolute; width: 60px; height: 60px; pointer-events: none; }
+        .corner-deco.tl { top: 18px; left: 18px; }
+        .corner-deco.br { bottom: 18px; right: 18px; transform: rotate(180deg); }
+    </style>
+</head>
+<body>
+    <script>
+        for (let i = 0; i < 12; i++) {
+            const dot = document.createElement('div');
+            dot.className = 'dot';
+            const size = Math.random() * 10 + 5;
+            dot.style.cssText = `width:${size}px;height:${size}px;left:${Math.random()*100}vw;animation-duration:${Math.random()*12+8}s;animation-delay:${Math.random()*8}s;`;
+            document.body.appendChild(dot);
+        }
+    </script>
+
+    <div class="card">
+        <!-- Corner decorations -->
+        <svg class="corner-deco tl" viewBox="0 0 60 60" fill="none">
+            <circle cx="8" cy="8" r="4" fill="#f9c6d8" opacity="0.7"/>
+            <circle cx="20" cy="8" r="2.5" fill="#e8608a" opacity="0.4"/>
+            <circle cx="8" cy="20" r="2.5" fill="#e8608a" opacity="0.4"/>
+            <path d="M2 2 L18 2 L18 4 L4 4 L4 18 L2 18 Z" fill="#fde8f0" opacity="0.9"/>
+        </svg>
+        <svg class="corner-deco br" viewBox="0 0 60 60" fill="none">
+            <circle cx="8" cy="8" r="4" fill="#f9c6d8" opacity="0.7"/>
+            <circle cx="20" cy="8" r="2.5" fill="#e8608a" opacity="0.4"/>
+            <circle cx="8" cy="20" r="2.5" fill="#e8608a" opacity="0.4"/>
+            <path d="M2 2 L18 2 L18 4 L4 4 L4 18 L2 18 Z" fill="#fde8f0" opacity="0.9"/>
+        </svg>
+
+        <!-- Coin icon -->
+        <div class="coin-icon-wrap">
+            <div class="coin-icon-ring">
+                <div class="scan-dot"></div>
+                <svg viewBox="0 0 46 46" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Coin circle -->
+                    <circle cx="23" cy="23" r="18" fill="url(#coinGrad)" stroke="#c2185b" stroke-width="1.5"/>
+                    <circle cx="23" cy="23" r="14" fill="none" stroke="rgba(194,24,91,0.35)" stroke-width="1"/>
+                    <!-- ₫ symbol -->
+                    <text x="23" y="28.5" text-anchor="middle" font-size="14" font-weight="700" font-family="DM Sans,sans-serif" fill="#880e4f">₫</text>
+                    <!-- Shine -->
+                    <ellipse cx="18" cy="16" rx="4" ry="2.5" fill="rgba(255,255,255,0.4)" transform="rotate(-30 18 16)"/>
+                    <defs>
+                        <linearGradient id="coinGrad" x1="5" y1="5" x2="41" y2="41" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#fde8f0"/>
+                            <stop offset="100%" stop-color="#f9c6d8"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+        </div>
+
+        <div class="headline">
+            <h1>Nhận diện <span>tiền Việt Nam</span></h1>
+        </div>
+        <p class="subtitle">Tải ảnh lên hoặc chụp trực tiếp để nhận diện mệnh giá</p>
+
+        {% if error %}
+        <div class="error-msg">⚠️ {{ error }}</div>
+        {% endif %}
+
+        <!-- Tab bar -->
+        <div class="tab-bar">
+            <button class="tab-btn active" id="tabUpload" onclick="switchTab('upload')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                Tải ảnh lên
+            </button>
+            <button class="tab-btn" id="tabCamera" onclick="switchTab('camera')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                    <circle cx="12" cy="13" r="4"/>
+                </svg>
+                Chụp camera
+            </button>
+        </div>
+
+        <!-- Upload tab -->
+        <form action="/predict" method="post" enctype="multipart/form-data" id="uploadForm">
+            <div id="uploadSection" class="upload-area">
+                <label class="upload-zone" id="uploadZone">
+                    <input type="file" name="file" accept="image/*" id="fileInput">
+                    <div class="upload-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                    </div>
+                    <div class="upload-text-main">Chọn ảnh hoặc kéo thả vào đây</div>
+                    <div class="upload-text-sub">PNG, JPG, JPEG — tối đa 10MB</div>
+                </label>
+                <div class="preview-wrap" id="previewWrap">
+                    <div class="preview-img-container">
+                        <img id="previewImg" src="" alt="preview">
+                        <div class="preview-label">✦ Ảnh đã chọn</div>
+                        <button type="button" class="preview-change" onclick="clearFile()">Đổi ảnh</button>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="btn-predict" id="btnPredict" disabled>
+                <div class="btn-inner">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    Nhận diện ngay
+                </div>
+            </button>
+        </form>
+
+        <!-- Camera tab -->
+        <div id="cameraSection" class="camera-section">
+            <div class="camera-container" id="cameraContainer">
+                <video id="cameraVideo" autoplay playsinline></video>
+                <canvas id="cameraCanvas"></canvas>
+                <div class="camera-overlay">
+                    <div class="scan-corner tl"></div>
+                    <div class="scan-corner tr"></div>
+                    <div class="scan-corner bl"></div>
+                    <div class="scan-corner br"></div>
+                    <div class="scan-line-anim" id="scanLine"></div>
+                </div>
+                <img id="snapPreview" style="display:none;width:100%;height:100%;object-fit:cover;position:absolute;inset:0;">
+                <div class="preview-label" id="snapLabel" style="display:none;position:absolute;top:10px;left:10px;">✦ Ảnh đã chụp</div>
+            </div>
+            <div class="camera-btns">
+                <button type="button" class="btn-cam btn-snap" id="btnSnap" onclick="snapPhoto()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="white" stroke="none"/>
+                    </svg>
+                    Chụp ảnh
+                </button>
+                <button type="button" class="btn-cam btn-retake" id="btnRetake" style="display:none" onclick="retakePhoto()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.75"/>
+                    </svg>
+                    Chụp lại
+                </button>
+            </div>
+            <form action="/predict" method="post" enctype="multipart/form-data" id="cameraForm" style="margin-top:12px;">
+                <input type="hidden" name="image_data" id="cameraImageData">
+                <button type="submit" class="btn-predict" id="btnCamPredict" disabled>
+                    <div class="btn-inner">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                        </svg>
+                        Nhận diện ngay
+                    </div>
+                </button>
+            </form>
+        </div>
+
+        <div class="bottom-tag">
+            Powered by <span>Banknote Recognition AI</span> ✦ Nhanh & chính xác
+        </div>
+    </div>
+
+    <script>
+        const fileInput   = document.getElementById('fileInput');
+        const uploadZone  = document.getElementById('uploadZone');
+        const previewWrap = document.getElementById('previewWrap');
+        const previewImg  = document.getElementById('previewImg');
+        const btnPredict  = document.getElementById('btnPredict');
+        let cameraStream  = null;
+
+        function switchTab(tab) {
+            const tabUpload    = document.getElementById('tabUpload');
+            const tabCamera    = document.getElementById('tabCamera');
+            const uploadSection = document.getElementById('uploadSection');
+            const cameraSection = document.getElementById('cameraSection');
+            if (tab === 'upload') {
+                tabUpload.classList.add('active');
+                tabCamera.classList.remove('active');
+                uploadSection.style.display = '';
+                document.querySelector('#uploadForm .btn-predict').style.display = '';
+                cameraSection.classList.remove('show');
+                stopCamera();
+            } else {
+                tabCamera.classList.add('active');
+                tabUpload.classList.remove('active');
+                uploadSection.style.display = 'none';
+                document.querySelector('#uploadForm .btn-predict').style.display = 'none';
+                cameraSection.classList.add('show');
+                startCamera();
+            }
+        }
+
+        fileInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    previewImg.src = e.target.result;
+                    uploadZone.style.display = 'none';
+                    previewWrap.classList.add('show');
+                    btnPredict.disabled = false;
+                };
+                reader.readAsDataURL(this.files[0]);
+            }
+        });
+
+        function clearFile() {
+            fileInput.value = '';
+            previewImg.src = '';
+            uploadZone.style.display = '';
+            previewWrap.classList.remove('show');
+            btnPredict.disabled = true;
+        }
+
+        uploadZone.addEventListener('dragover',  (e) => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+        uploadZone.addEventListener('dragleave', ()  => uploadZone.classList.remove('drag-over'));
+        uploadZone.addEventListener('drop',      (e) => uploadZone.classList.remove('drag-over'));
+
+        async function startCamera() {
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } } });
+                document.getElementById('cameraVideo').srcObject = cameraStream;
+                document.getElementById('scanLine').style.display = '';
+            } catch {
+                alert('Không thể truy cập camera. Vui lòng cho phép quyền camera.');
+            }
+        }
+
+        function stopCamera() {
+            if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+        }
+
+        function snapPhoto() {
+            const video = document.getElementById('cameraVideo');
+            const canvas = document.getElementById('cameraCanvas');
+            canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0);
+            const dataURL = canvas.toDataURL('image/jpeg', 0.92);
+            document.getElementById('cameraImageData').value = dataURL;
+            document.getElementById('snapPreview').src = dataURL;
+            document.getElementById('snapPreview').style.display = 'block';
+            video.style.display = 'none';
+            document.getElementById('scanLine').style.display = 'none';
+            document.getElementById('snapLabel').style.display = 'block';
+            document.getElementById('btnSnap').style.display = 'none';
+            document.getElementById('btnRetake').style.display = 'flex';
+            document.getElementById('btnCamPredict').disabled = false;
+        }
+
+        function retakePhoto() {
+            document.getElementById('snapPreview').style.display = 'none';
+            document.getElementById('snapLabel').style.display = 'none';
+            document.getElementById('cameraVideo').style.display = '';
+            document.getElementById('scanLine').style.display = '';
+            document.getElementById('cameraImageData').value = '';
+            document.getElementById('btnSnap').style.display = 'flex';
+            document.getElementById('btnRetake').style.display = 'none';
+            document.getElementById('btnCamPredict').disabled = true;
+        }
+    </script>
+</body>
+</html>
